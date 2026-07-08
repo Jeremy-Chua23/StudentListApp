@@ -7,7 +7,8 @@ const connection = mysql.createConnection({
     host: 'localhost',
     user: 'root',
     password: 'RP738964$',
-    database: 'c237_studentlistapp'
+    database: 'c237_studentlistapp',
+    dateStrings: true
 });
 
 connection.connect((err) => {
@@ -62,26 +63,78 @@ app.get('/student/:id', (req, res) => {
 });
 
 app.get('/addStudent', (req, res) => {
-  res.render('addStudent'); 
+    res.render('addStudent');
 });
+
 app.post('/addStudent', (req, res) => {
-  // Extract student data from the request body
-  const { studentId, name, contact, dob, image } = req.body;
-  const sql = 'INSERT INTO student (studentId, name, contact, dob, image) VALUES (?, ?, ?, ?, ?)';
-  // Insert the new student into the database
-  connection.query( sql , [studentId, name, contact, dob, image], (error, results) => {
-    if (error) {
-      // Handle any error that occurs during the database operation
-      console.error("Error adding student:", error);
-      res.send('Error adding student');
-    } else {
-      // Send a success response
-      res.redirect('/');
-    }
-  });
+    // Extract student data from the request body
+    const { studentId, name, contact, dob, image } = req.body;
+    const sql = 'INSERT INTO student (studentId, name, contact, dob, image) VALUES (?, ?, ?, ?, ?)';
+    // Insert the new student into the database
+    connection.query(sql, [studentId, name, contact, dob, image], (error, results) => {
+        if (error) {
+            // Handle any error that occurs during the database operation
+            console.error("Error adding student:", error);
+            res.send('Error adding student');
+        } else {
+            // Send a success response
+            res.redirect('/');
+        }
+    });
 });
 
+app.get('/editStudent/:id', (req, res) => {
+    const studentId = req.params.id;
+    const sql = 'SELECT * FROM student WHERE studentId = ?';
+    // Fetch data from MySQL based on the student ID
+    connection.query(sql, [studentId], (error, results) => {
+        if (error) {
+            console.error('Database query error:', error.message);
+            return res.send('Error retrieving student by ID');
+        }
+        // Check if any student with the given ID was found
+        if (results.length > 0) {
+            // Render HTML page with the student data
+            res.render('editStudent', { student: results[0] });
+        } else {
+            // If no student with the given ID was found, render a 404 page or handle it accordingly
+            res.send('Student not found');
+        }
+    });
+});
 
+app.post('/editStudent/:id', (req, res) => {
+    const studentId = req.params.id;
+    // Extract student data from the request body
+    const { name, contact, dob, image } = req.body;
+    const sql = 'UPDATE student SET name = ?, contact = ?, dob = ?, image = ? WHERE studentId = ?';
+    // Insert the new student into the database
+    connection.query(sql, [name, contact, dob, image, studentId], (error, results) => {
+        if (error) {
+            // Handle any error that occurs during the database operation
+            console.error("Error updating student:", error);
+            res.send('Error updating student');
+        } else {
+            // Send a success response
+            res.redirect('/');
+        }
+    });
+});
+
+app.get('/deleteStudent/:id', (req, res) => {
+    const studentId = req.params.id;
+    const sql = 'DELETE FROM student WHERE studentId = ?';
+    connection.query(sql, [studentId], (error, results) => {
+        if (error) {
+            // Handle any error that occurs during the database operation
+            console.error("Error deleting student:", error);
+            res.send('Error deleting student');
+        } else {
+            // Send a success response
+            res.redirect('/');
+        }
+    });
+});
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log(`Server running on port http://localhost:${PORT}`));
